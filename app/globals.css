@@ -169,6 +169,10 @@ button { cursor: pointer; }
 .transcript { list-style:none; padding:0; margin:0; color:#aab1c8; font:11px/1.6 ui-monospace,monospace; }
 .transcript li { padding:3px 0; }
 .transcript li::before { content:'>'; color:#8e7fe1; margin-right:7px; }
+.canary-run { margin-top:13px; color:#d8d0ff; border-color:rgba(170,155,244,.45); }
+.canary-run:disabled { opacity:.55; cursor:wait; }
+.canary-intro, .canary-error { color:#b9b3d7; font-size:12px; line-height:1.55; margin:0; }
+.canary-error { color:#ffb3a6; margin-top:10px; }
 
 .mobile-only { display:none; }
 @media (max-width: 900px) {
