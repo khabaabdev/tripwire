@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Download, FileCode2, Link2, Search, ShieldAlert, X } from 'lucide-react';
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import { DEMO_INPUT } from '@/lib/demo';
 import { revealHidden, scanInput } from '@/lib/scanner';
 import type { Finding, ScanReport, ScannedFile, Severity } from '@/lib/types';
@@ -22,6 +23,17 @@ function downloadFile(name: string, body: string, type: string) {
   anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url);
 }
 
+function maskSharedReport(report: ScanReport): ScanReport {
+  const clone = JSON.parse(JSON.stringify(report)) as ScanReport;
+  const mask = (value: string) => value
+    .replace(/(AKIA|gh[pousr]_)[A-Za-z0-9_-]{12,}/g, '$1[masked]')
+    .replace(/(sk-(?:ant-|proj-|live-)?)[A-Za-z0-9_-]{12,}/g, '$1[masked]')
+    .replace(/((?:token|secret|password|api[_-]?key)\s*[:=]\s*["']?)[^\s"']{8,}/gi, '$1[masked]');
+  clone.files = clone.files.map((file) => ({ ...file, content: mask(file.content) }));
+  clone.findings = clone.findings.map((finding) => ({ ...finding, evidence: mask(finding.evidence), revealed: finding.revealed ? mask(finding.revealed) : finding.revealed, diff: finding.diff ? mask(finding.diff) : finding.diff }));
+  return clone;
+}
+
 export default function Home() {
   const [report, setReport] = useState<ScanReport | null>(null);
   const [mode, setMode] = useState<'repo' | 'paste'>('repo');
@@ -33,6 +45,20 @@ export default function Home() {
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [selected, setSelected] = useState<Finding | null>(null);
   const [sort, setSort] = useState<'severity' | 'file'>('severity');
+
+  useEffect(() => {
+    const payload = window.location.hash.startsWith('#report=') ? window.location.hash.slice(8) : '';
+    if (!payload) return;
+    try {
+      const restored = JSON.parse(decompressFromEncodedURIComponent(payload) || '') as ScanReport;
+      if (restored?.files && restored?.findings && restored?.verdict) {
+        setReport(restored);
+        setSelected(restored.findings[0] ?? null);
+      }
+    } catch {
+      setError('This shared report link is incomplete or invalid.');
+    }
+  }, []);
 
   const runDemo = () => {
     const next = scanInput(DEMO_INPUT);
@@ -84,7 +110,7 @@ export default function Home() {
 
   const share = async () => {
     if (!report) return;
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(report))));
+    const encoded = compressToEncodedURIComponent(JSON.stringify(maskSharedReport(report)));
     const link = `${window.location.origin}${window.location.pathname}#report=${encoded}`;
     await navigator.clipboard?.writeText(link);
     setError('Shareable report link copied to clipboard.');
