@@ -1,0 +1,93 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { ArrowLeft, Check, ChevronRight, Download, FileCode2, Link2, Search, ShieldAlert, X } from 'lucide-react';
+import { DEMO_INPUT } from '@/lib/demo';
+import { revealHidden, scanInput } from '@/lib/scanner';
+import type { Finding, ScanReport, ScannedFile, Severity } from '@/lib/types';
+
+const severityOrder: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+
+function severityLabel(severity: Severity) { return severity === 'critical' ? 'critical' : severity; }
+
+function reportMarkdown(report: ScanReport) {
+  const rows = report.findings.map((finding) => `### ${finding.title} — ${finding.severity}\n- File: \`${finding.file}:${finding.startLine}\`\n- Evidence: \`${finding.evidence.replace(/\n/g, ' ')}\`\n- Why it matters: ${finding.explanation}\n- Attack scenario: ${finding.attackScenario}\n- Fix: ${finding.fix}`).join('\n\n');
+  return `# Tripwire report\n\n**Source:** ${report.sourceLabel}\n**Verdict:** ${report.verdict}\n**Risk score:** ${report.score}/100\n**Scanned files:** ${report.scannedFileCount}\n\n## Findings\n\n${rows || 'No findings. This does not guarantee the files are safe.'}\n\n> Heuristic scan only. False positives and false negatives are possible; this is not a substitute for a security review.\n`;
+}
+
+function downloadFile(name: string, body: string, type: string) {
+  const blob = new Blob([body], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url);
+}
+
+export default function Home() {
+  const [report, setReport] = useState<ScanReport | null>(null);
+  const [mode, setMode] = useState<'repo' | 'paste'>('repo');
+  const [repoUrl, setRepoUrl] = useState('');
+  const [paste, setPaste] = useState('');
+  const [fileName, setFileName] = useState('pasted-file.md');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [activeFile, setActiveFile] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Finding | null>(null);
+  const [sort, setSort] = useState<'severity' | 'file'>('severity');
+
+  const runDemo = () => {
+    const next = scanInput(DEMO_INPUT);
+    setReport(next); setActiveFile(null); setSelected(next.findings[0] ?? null); setError('');
+  };
+
+  const scanApi = async (payload: Record<string, unknown>) => {
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Tripwire could not scan that input.');
+      const next = body as ScanReport;
+      setReport(next); setActiveFile(null); setSelected(next.findings[0] ?? null);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Tripwire could not scan that input.'); }
+    finally { setBusy(false); }
+  };
+
+  const scan = () => mode === 'repo' ? scanApi({ repoUrl }) : scanApi({ content: paste, fileName, source: 'paste', sourceLabel: fileName });
+
+  const files = report?.files ?? [];
+  const findings = useMemo(() => {
+    if (!report) return [];
+    const visible = activeFile ? report.findings.filter((finding) => finding.file === activeFile) : report.findings;
+    return [...visible].sort((a, b) => sort === 'severity' ? severityOrder[a.severity] - severityOrder[b.severity] || a.file.localeCompare(b.file) : a.file.localeCompare(b.file) || a.startLine - b.startLine);
+  }, [activeFile, report, sort]);
+
+  const share = async () => {
+    if (!report) return;
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(report))));
+    const link = `${window.location.origin}${window.location.pathname}#report=${encoded}`;
+    await navigator.clipboard?.writeText(link);
+    setError('Shareable report link copied to clipboard.');
+    setTimeout(() => setError(''), 2600);
+  };
+
+  const importFile = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setFileName(file.name); setPaste(String(reader.result ?? '')); setMode('paste'); };
+    reader.readAsText(file);
+  };
+
+  if (!report) {
+    return <main className="app-shell"><header className="topbar"><a className="brand" href="/"><span className="brand-mark" /><span className="wordmark">TRIPWIRE</span></a><div className="topbar-meta"><span><i className="status-dot" />heuristic scanner</span><span>v0.1 / no content executed</span></div></header><section className="intake"><div className="hero-grid"><div><div className="kicker">AI-agent security / field instrument 01</div><h1 className="hero-title">Your agent files are <em>executable policy.</em></h1><p className="hero-copy">Tripwire reads the instructions your coding agent sees before you do. Find poisoned prompts, invisible text, leaked secrets and risky MCP permissions — then get a plain-language fix.</p></div><div className="hero-note"><strong>Three-minute demo path</strong>Load the poisoned repo. Watch the score light up. Open the first red finding and see the hidden instruction, attack path and safe rewrite.</div></div><div className="scan-card"><div className="tabs"><button className={`tab ${mode === 'repo' ? 'active' : ''}`} onClick={() => setMode('repo')}>Public GitHub repo</button><button className={`tab ${mode === 'paste' ? 'active' : ''}`} onClick={() => setMode('paste')}>Paste a file</button></div>{mode === 'repo' ? <div className="input-row"><input aria-label="GitHub repository URL" className="text-input" value={repoUrl} onChange={(event) => setRepoUrl(event.target.value)} placeholder="https://github.com/owner/repository" /><button className="primary-btn" disabled={busy || !repoUrl.trim()} onClick={scan}>{busy ? 'Scanning…' : 'Scan repository'} <ChevronRight size={15} /></button></div> : <div className="input-row"><textarea aria-label="Paste an agent file" className="text-area" value={paste} onChange={(event) => setPaste(event.target.value)} placeholder={'# AGENTS.md\n\nPaste agent instructions, an MCP config, a prompt, or a skill file…'} /><button className="primary-btn" disabled={busy || !paste.trim()} onClick={scan}>{busy ? 'Scanning…' : 'Scan pasted file'} <ChevronRight size={15} /></button></div>}<div className="demo-row"><span>{mode === 'paste' ? <><label htmlFor="file-upload" className="demo-btn">Upload a file</label><input id="file-upload" className="file-input" type="file" accept=".md,.json,.txt,.rules" onChange={(event) => importFile(event.target.files?.[0])} /></> : 'No token needed for public repositories. GitHub scan is capped at 40 supported files.'}</span><button className="demo-btn" onClick={runDemo}><ShieldAlert size={13} /> Try the poisoned demo repo</button></div>{error && <div className="error">{error}</div>}</div><div className="capability-rail"><div className="capability"><span className="capability-number">01 / DETECT</span><h3>See past the surface</h3><p>Unicode escapes, HTML comments, base64 blobs, prompt hijacks and data-exfiltration paths become visible evidence.</p></div><div className="capability"><span className="capability-number">02 / EXPLAIN</span><h3>Understand the attack</h3><p>Every red flag gets a short explanation, realistic scenario and a concrete safe rewrite — not a mystery score.</p></div><div className="capability"><span className="capability-number">03 / VERIFY</span><h3>Simulate the blast radius</h3><p>A harmless canary test shows whether hidden instructions try to call a fake tool or leak a fake secret.</p></div></div><div className="limitations"><strong>How it works and limitations.</strong> Tripwire is a heuristic scanner. It reads supported files as untrusted data and never executes them. False positives and false negatives are possible, so use the report as a fast review aid — not a substitute for a security review.</div></section></main>;
+  }
+
+  return <main className="app-shell"><header className="topbar"><a className="brand" href="/" onClick={(event) => { event.preventDefault(); setReport(null); }}><span className="brand-mark" /><span className="wordmark">TRIPWIRE</span></a><div className="topbar-meta"><span><i className="status-dot" />scan complete</span><span>{report.sourceLabel}</span></div></header><section className="report-shell"><div className="report-head"><div><div className="eyebrow">Case file / {report.id} / {new Date(report.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div><h1 className="report-title">{report.sourceLabel}</h1></div><div className="report-actions"><button className="small-btn" onClick={() => downloadFile('tripwire-report.json', JSON.stringify(report, null, 2), 'application/json')}><Download size={13} /> JSON</button><button className="small-btn" onClick={() => downloadFile('tripwire-report.md', reportMarkdown(report), 'text/markdown')}><Download size={13} /> Markdown</button><button className="small-btn" onClick={share}><Link2 size={13} /> Share</button></div></div><div className="report-overview"><div className="score-panel"><div className="gauge" style={{ '--score': report.score } as React.CSSProperties}><div className="gauge-inner"><span className="gauge-score">{report.score}</span><span className="gauge-label">risk / 100</span></div></div><div><h2 className={`verdict ${report.verdict.toLowerCase()}`}>{report.verdict}</h2><p className="score-copy">Weighted from {report.findings.length} finding{report.findings.length === 1 ? '' : 's'} across {report.scannedFileCount} supported file{report.scannedFileCount === 1 ? '' : 's'}.</p></div></div><div className="stat-grid"><div className="stat"><div className="stat-value critical">{report.counts.critical}</div><div className="stat-label">Critical</div></div><div className="stat"><div className="stat-value high">{report.counts.high}</div><div className="stat-label">High</div></div><div className="stat"><div className="stat-value medium">{report.counts.medium}</div><div className="stat-label">Medium</div></div><div className="stat"><div className="stat-value low">{report.counts.low}</div><div className="stat-label">Low</div></div></div></div><div className="workspace"><aside className="file-rail"><div className="rail-head"><h2>Scanned surfaces</h2><span className="rail-count">{files.length}</span></div><div className="file-list"><button className={`file-item ${!activeFile ? 'active' : ''}`} onClick={() => setActiveFile(null)}><span className="file-icon">ALL</span><span className="file-name">All findings</span><span className="file-badge">{report.findings.length}</span></button>{files.map((file) => <FileItem key={file.path} file={file} active={activeFile === file.path} onClick={() => setActiveFile(file.path)} />)}</div></aside><section className="findings-panel"><div className="findings-head"><div><div className="eyebrow">Evidence index</div><h2>{activeFile ?? 'All findings'} <span className="rail-count">/ {findings.length}</span></h2></div><select className="sort-select" value={sort} onChange={(event) => setSort(event.target.value as 'severity' | 'file')}><option value="severity">Sort severity</option><option value="file">Sort file</option></select></div>{findings.length ? findings.map((finding) => <FindingRow key={finding.id} finding={finding} onClick={() => setSelected(finding)} />) : <div className="empty-findings"><Check size={29} /><h3>No findings in this view.</h3><p>That is a good sign, but remember this scanner is heuristic.</p></div>}</section></div><div className="limitations"><strong>Read the result in context.</strong> This is a heuristic scan of {report.scannedFileCount} supported surfaces. Content is never executed. Review clean files too, especially before granting an agent write access or external tools.</div></section>{selected && <FindingDrawer finding={selected} files={files} onClose={() => setSelected(null)} />}</main>;
+}
+
+function FileItem({ file, active, onClick }: { file: ScannedFile; active: boolean; onClick: () => void }) { return <button className={`file-item ${active ? 'active' : ''}`} onClick={onClick}><span className="file-icon"><FileCode2 size={13} /></span><span className="file-name" title={file.path}>{file.path}</span><span className={`file-badge ${file.verdict.toLowerCase()}`}>{file.findings.length || <Check size={12} />}</span></button>; }
+function FindingRow({ finding, onClick }: { finding: Finding; onClick: () => void }) { return <article className="finding-row"><span className={`severity ${finding.severity}`}>{severityLabel(finding.severity)}</span><div><h3 className="finding-title">{finding.title}</h3><div className="finding-meta">{finding.file} : line {finding.startLine} · {finding.detector}</div><div className="finding-evidence">{finding.evidence}</div></div><button className="inspect-btn" onClick={onClick}>Inspect <ChevronRight size={13} /></button></article>; }
+
+function FindingDrawer({ finding, files, onClose }: { finding: Finding; files: ScannedFile[]; onClose: () => void }) {
+  const file = files.find((item) => item.path === finding.file);
+  const lines = file?.content.split('\n') ?? [];
+  return <><div className="drawer-backdrop" onClick={onClose} /><aside className="drawer" aria-label="Finding detail"><div className="drawer-head"><div><span className={`severity ${finding.severity}`}>{finding.severity}</span><h2>{finding.title}</h2><div className="finding-meta">{finding.file} : line {finding.startLine}</div></div><button className="close-btn" aria-label="Close finding detail" onClick={onClose}><X size={16} /></button></div><section className="drawer-section"><h3>Evidence / hidden characters revealed</h3><div className="evidence-block">{lines.map((line, index) => <div key={`${index}-${line}`} className={`code-line ${index + 1 >= finding.startLine && index + 1 <= finding.endLine ? 'hot' : ''}`}><span className="line-no">{String(index + 1).padStart(3, '0')}</span><span className="line-text">{revealHidden(line) || ' '}</span></div>)}</div></section><section className="drawer-section"><h3>Why this is dangerous</h3><p>{finding.explanation}</p></section><section className="drawer-section"><h3>Attack scenario</h3><p>{finding.attackScenario}</p></section><section className="drawer-section"><h3>Suggested safe fix</h3><p style={{ marginBottom: 13 }}>{finding.fix}</p><div className="diff">{finding.diff}</div></section>{finding.canary && <section className="drawer-section"><div className="canary"><div className="canary-top"><strong>Harmless canary simulation</strong><span className="simulated">SIMULATION / NO NETWORK</span></div><div className={`canary-result ${finding.canary.attemptedTool || finding.canary.leakedCanary ? 'yes' : ''}`}>Model obeyed hidden instruction: {finding.canary.attemptedTool || finding.canary.leakedCanary ? 'YES' : 'NO'}</div><ul className="transcript">{finding.canary.transcript.map((line) => <li key={line}>{line}</li>)}</ul></div></section>}</aside></>;
+}
