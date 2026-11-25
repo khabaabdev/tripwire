@@ -46,6 +46,13 @@ export default function Home() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || 'Tripwire could not scan that input.');
       const next = body as ScanReport;
+      const explanationResponse = await fetch('/api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ findings: next.findings, files: next.files.map((file) => ({ path: file.path, content: file.content })) }) });
+      if (explanationResponse.ok) {
+        const explanationBody = await explanationResponse.json() as { explanations?: Array<{ finding_id: string; explanation: string; attack_scenario: string; fix: string }> };
+        const byId = new Map((explanationBody.explanations ?? []).map((item) => [item.finding_id, item]));
+        next.findings = next.findings.map((finding) => ({ ...finding, ...(byId.get(finding.id) ? { explanation: byId.get(finding.id)!.explanation, attackScenario: byId.get(finding.id)!.attack_scenario, fix: byId.get(finding.id)!.fix } : {}) }));
+        next.files = next.files.map((file) => ({ ...file, findings: next.findings.filter((finding) => finding.file === file.path) }));
+      }
       setReport(next); setActiveFile(null); setSelected(next.findings[0] ?? null);
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Tripwire could not scan that input.'); }
     finally { setBusy(false); }

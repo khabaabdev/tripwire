@@ -81,8 +81,6 @@ export async function POST(request: Request) {
       fileName: body.fileName,
     } satisfies ScanInput;
     const report = scanInput(input);
-    report.findings = await optionallyExplain(report.findings);
-    report.files = report.files.map((file) => ({ ...file, findings: report.findings.filter((finding) => finding.file === file.path) }));
     return NextResponse.json(report);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Tripwire could not scan that input.';
