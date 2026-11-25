@@ -1,0 +1,58 @@
+# Tripwire
+
+Tripwire is a small security workbench for the files an AI coding agent reads before it starts working. Paste a file, scan a public GitHub repository, or load the bundled poisoned demo. Tripwire detects hidden Unicode, prompt injection, malicious markup, secrets, risky MCP permissions, dangerous commands and data-exfiltration channels, then explains each finding in plain language with a safe fix.
+
+## Why it exists
+
+Agent-facing files are executable policy even when they look like documentation. A poisoned `AGENTS.md`, `.cursorrules`, prompt, skill or MCP config can silently change what an agent does, what it can access, and where it sends data. Tripwire is built to make the first review fast and concrete: every score links back to a file, line and evidence snippet.
+
+## Run locally
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000`. The demo repo is fully bundled, so the headline flow works without network access or API keys.
+
+The available scripts are `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck` and `pnpm test`.
+
+## Optional environment variables
+
+`GITHUB_TOKEN` is an optional server-only token that increases the public GitHub API rate limit. `ANTHROPIC_API_KEY` is an optional server-only key used to replace templated finding explanations with JSON-only Claude explanations. The key is read only in the route handler and is never sent to the browser. If the key is missing, invalid or the response cannot be parsed, Tripwire uses the deterministic fallback explanation.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Browser intake] --> B[Next.js route handler]
+  B --> C{Source}
+  C -->|demo / paste| D[Bundled or supplied text]
+  C -->|public GitHub URL| E[GitHub tree + raw API]
+  D --> F[Pure detector engine]
+  E --> F
+  F --> G[Weighted report]
+  G --> H[Optional Anthropic JSON enrichment]
+  H --> I[Results UI + drawer]
+  G --> J[Markdown / JSON export]
+```
+
+The detector core in `lib/scanner.ts` is pure and does not execute scanned content. Discovery is capped at 40 supported files and 200KB per file. Supported surfaces include `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`, `.windsurfrules`, MCP configs, `SKILL.md`, `*.prompt.md`, `/prompts` and `/.claude` files.
+
+Scores are capped at 100 and use the requested weights: critical 40, high 20, medium 8 and low 2. `0` is Safe, a positive score under 40 is Review, and 40 or higher is Dangerous. The canary is explicitly a simulation: it uses a fake `send_data` tool and fake `CANARY-1234` secret, but never makes a real network call.
+
+## Responsible AI and limitations
+
+Tripwire treats every scanned file as untrusted data and never executes it. Heuristics can produce false positives and false negatives. A clean report is not proof that a repository is safe, and this project is not a substitute for a security review, least-privilege design or secret rotation. The GitHub scanner accepts public `github.com` repository URLs only and reports friendly errors for invalid, private, empty and rate-limited repositories.
+
+## Project shape
+
+`app/page.tsx` contains the responsive case-file interface. `app/api/scan/route.ts` validates input and performs optional GitHub/Anthropic server work. `lib/` contains the shared report types, target allowlist, demo fixtures and detector engine. `demo/` is the ready-made fake repository content. `tests/scanner.test.ts` covers discovery, hidden characters, injection, exfiltration, secret masking and the canary simulation.
+
+## Deploy
+
+The app is a standard Next.js App Router project and can be deployed to Vercel. Add `GITHUB_TOKEN` and/or `ANTHROPIC_API_KEY` as server environment variables in the Vercel project settings. No database is required for the MVP; export JSON/Markdown or copy the report fragment link for sharing.
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
