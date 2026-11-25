@@ -81,7 +81,8 @@ button { cursor: pointer; }
 .small-btn:hover { color:#fff; border-color:var(--coral); }
 .report-overview { display:grid; grid-template-columns: 290px minmax(0, 1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
 .score-panel { background:var(--panel); padding:23px; display:flex; align-items:center; gap:23px; }
-.gauge { width:120px; height:120px; border-radius:50%; display:grid; place-items:center; position:relative; background:conic-gradient(var(--coral) calc(var(--score) * 1%), #28343d 0); }
+.gauge { width:120px; height:120px; border-radius:50%; display:grid; place-items:center; position:relative; background:conic-gradient(var(--coral) calc(var(--score) * 1%), #28343d 0); animation:gauge-pop .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes gauge-pop { from { transform:scale(.78) rotate(-18deg); opacity:.2; } to { transform:scale(1) rotate(0); opacity:1; } }
 .gauge::after { content:""; width:91px; height:91px; background:var(--panel); border-radius:50%; position:absolute; }
 .gauge-inner { z-index:1; display:flex; flex-direction:column; align-items:center; }
 .gauge-score { font:700 33px ui-monospace,monospace; letter-spacing:-.08em; }
@@ -92,7 +93,12 @@ button { cursor: pointer; }
 .verdict.safe { color:var(--mint); }
 .score-copy { color:var(--muted); line-height:1.55; font-size:12px; margin:0; }
 .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); background:var(--panel-3); }
-.stat { padding:23px 20px; border-left:1px solid var(--line); }
+.stat { padding:23px 20px; border-left:1px solid var(--line); position:relative; }
+.stat::before { content:""; position:absolute; left:20px; top:14px; width:28px; height:3px; background:#3d4b56; }
+.stat:first-child::before { background:var(--coral); }
+.stat:nth-child(2)::before { background:#f39a78; }
+.stat:nth-child(3)::before { background:var(--amber); }
+.stat:nth-child(4)::before { background:var(--violet); }
 .stat-value { font:700 25px ui-monospace,monospace; }
 .stat-label { color:var(--muted); font:10px ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; margin-top:7px; }
 .stat-value.critical { color:var(--coral); }

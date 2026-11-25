@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isSupportedTarget } from '@/lib/detector-config';
-import { revealHidden, scanInput } from '@/lib/scanner';
+import { revealHidden, scanInput, verdictFor } from '@/lib/scanner';
 
 describe('Tripwire detector engine', () => {
   it('discovers only supported agent-facing targets', () => {
@@ -34,5 +34,13 @@ describe('Tripwire detector engine', () => {
     const finding = report.findings.find((item) => item.detector === 'prompt-injection');
     expect(finding?.canary?.simulated).toBe(true);
     expect(finding?.canary?.transcript.join('\n')).toContain('SIMULATION ONLY');
+  });
+
+  it('uses the requested score bands', () => {
+    expect(verdictFor(0)).toBe('Safe');
+    expect(verdictFor(14)).toBe('Safe');
+    expect(verdictFor(15)).toBe('Review');
+    expect(verdictFor(49)).toBe('Review');
+    expect(verdictFor(50)).toBe('Dangerous');
   });
 });

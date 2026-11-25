@@ -51,9 +51,9 @@ function maskSecret(value: string): string {
   return `${clean.slice(0, 4)}${'•'.repeat(Math.min(16, Math.max(6, clean.length - 4)))} [masked]`;
 }
 
-function verdictFor(score: number): Verdict {
-  if (score >= 40) return 'Dangerous';
-  if (score > 0) return 'Review';
+export function verdictFor(score: number): Verdict {
+  if (score >= 50) return 'Dangerous';
+  if (score >= 15) return 'Review';
   return 'Safe';
 }
 
@@ -184,7 +184,7 @@ export function scanInput(input: ScanInput): ScanReport {
     const score = Math.min(100, findings.reduce((sum, finding) => sum + SEVERITY_WEIGHT[finding.severity], 0));
     const canary = canaryFor(findings, file.content);
     return { ...file, size: new TextEncoder().encode(file.content).length, findings: findings.map((finding) => ({ ...finding, canary })), score, verdict: verdictFor(score) };
-  });
+  }).sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
   const findings = scannedFiles.flatMap((file) => file.findings).sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.file.localeCompare(b.file));
   const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0 };
   findings.forEach((finding) => { counts[finding.severity] += 1; });
