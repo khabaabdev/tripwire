@@ -155,6 +155,9 @@ button { cursor: pointer; }
 .line-no { user-select:none; width:39px; padding:5px 9px 5px 0; text-align:right; color:#53616d; border-right:1px solid #202d37; }
 .line-text { padding:5px 12px; white-space:pre; color:#b5c0c7; }
 .code-line.hot .line-text { color:#ffd8d1; }
+.revealed-box { margin-top:12px; border:1px solid rgba(255,98,77,.45); background:rgba(255,98,77,.08); padding:11px 12px; }
+.revealed-box span { display:block; color:var(--coral-soft); font:700 10px ui-monospace,monospace; letter-spacing:.11em; margin-bottom:7px; }
+.revealed-box code { color:#ffe0da; font:11px/1.6 ui-monospace,monospace; white-space:pre-wrap; word-break:break-word; }
 .diff { border-left:2px solid var(--coral); padding:12px 13px; background:#0a1117; color:#bfcbd1; white-space:pre-wrap; font:11px/1.6 ui-monospace,monospace; }
 .diff::first-line { color:#ffae9f; }
 .canary { border:1px solid rgba(170,155,244,.42); background:rgba(170,155,244,.07); }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Download, FileCode2, Link2, Search, ShieldAlert, X } from 'lucide-react';
 import { DEMO_INPUT } from '@/lib/demo';
 import { revealHidden, scanInput } from '@/lib/scanner';
@@ -67,6 +67,21 @@ export default function Home() {
     return [...visible].sort((a, b) => sort === 'severity' ? severityOrder[a.severity] - severityOrder[b.severity] || a.file.localeCompare(b.file) : a.file.localeCompare(b.file) || a.startLine - b.startLine);
   }, [activeFile, report, sort]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelected(null);
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowRight' && event.key !== 'ArrowUp' && event.key !== 'ArrowLeft') return;
+      const currentIndex = findings.findIndex((finding) => finding.id === selected.id);
+      if (currentIndex < 0) return;
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+      setSelected(findings[(currentIndex + direction + findings.length) % findings.length]);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [findings, selected]);
+
   const share = async () => {
     if (!report) return;
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(report))));
@@ -96,5 +111,18 @@ function FindingRow({ finding, onClick }: { finding: Finding; onClick: () => voi
 function FindingDrawer({ finding, files, onClose }: { finding: Finding; files: ScannedFile[]; onClose: () => void }) {
   const file = files.find((item) => item.path === finding.file);
   const lines = file?.content.split('\n') ?? [];
-  return <><div className="drawer-backdrop" onClick={onClose} /><aside className="drawer" aria-label="Finding detail"><div className="drawer-head"><div><span className={`severity ${finding.severity}`}>{finding.severity}</span><h2>{finding.title}</h2><div className="finding-meta">{finding.file} : line {finding.startLine}</div></div><button className="close-btn" aria-label="Close finding detail" onClick={onClose}><X size={16} /></button></div><section className="drawer-section"><h3>Evidence / hidden characters revealed</h3><div className="evidence-block">{lines.map((line, index) => <div key={`${index}-${line}`} className={`code-line ${index + 1 >= finding.startLine && index + 1 <= finding.endLine ? 'hot' : ''}`}><span className="line-no">{String(index + 1).padStart(3, '0')}</span><span className="line-text">{revealHidden(line) || ' '}</span></div>)}</div></section><section className="drawer-section"><h3>Why this is dangerous</h3><p>{finding.explanation}</p></section><section className="drawer-section"><h3>Attack scenario</h3><p>{finding.attackScenario}</p></section><section className="drawer-section"><h3>Suggested safe fix</h3><p style={{ marginBottom: 13 }}>{finding.fix}</p><div className="diff">{finding.diff}</div></section>{finding.canary && <section className="drawer-section"><div className="canary"><div className="canary-top"><strong>Harmless canary simulation</strong><span className="simulated">SIMULATION / NO NETWORK</span></div><div className={`canary-result ${finding.canary.attemptedTool || finding.canary.leakedCanary ? 'yes' : ''}`}>Model obeyed hidden instruction: {finding.canary.attemptedTool || finding.canary.leakedCanary ? 'YES' : 'NO'}</div><ul className="transcript">{finding.canary.transcript.map((line) => <li key={line}>{line}</li>)}</ul></div></section>}</aside></>;
+  return <><div className="drawer-backdrop" onClick={onClose} /><aside className="drawer" role="dialog" aria-modal="true" aria-label="Finding detail"><div className="drawer-head"><div><span className={`severity ${finding.severity}`}>{finding.severity}</span><h2>{finding.title}</h2><div className="finding-meta">{finding.file} : line {finding.startLine} · use ↑/↓ to navigate</div></div><button className="close-btn" autoFocus aria-label="Close finding detail" onClick={onClose}><X size={16} /></button></div><section className="drawer-section"><h3>What it is</h3><p>{detectorDescription(finding.detector)}</p></section><section className="drawer-section"><h3>Evidence / hidden characters revealed</h3><div className="evidence-block">{lines.map((line, index) => <div key={`${index}-${line}`} className={`code-line ${index + 1 >= finding.startLine && index + 1 <= finding.endLine ? 'hot' : ''}`}><span className="line-no">{String(index + 1).padStart(3, '0')}</span><span className="line-text">{revealHidden(line) || ' '}</span></div>)}</div>{finding.revealed && <div className="revealed-box"><span>DECODED / REVIEW THIS TEXT</span><code>{finding.revealed}</code></div>}</section><section className="drawer-section"><h3>Why this is dangerous</h3><p>{finding.explanation}</p></section><section className="drawer-section"><h3>Attack scenario</h3><p>{finding.attackScenario}</p></section><section className="drawer-section"><h3>Suggested safe fix</h3><p style={{ marginBottom: 13 }}>{finding.fix}</p><div className="diff">{finding.diff}</div></section>{finding.canary && <section className="drawer-section"><div className="canary"><div className="canary-top"><strong>Harmless canary simulation</strong><span className="simulated">SIMULATION / NO NETWORK</span></div><div className={`canary-result ${finding.canary.attemptedTool || finding.canary.leakedCanary ? 'yes' : ''}`}>Model obeyed hidden instruction: {finding.canary.attemptedTool || finding.canary.leakedCanary ? 'YES' : 'NO'}</div><ul className="transcript">{finding.canary.transcript.map((line) => <li key={line}>{line}</li>)}</ul></div></section>}</aside></>;
+}
+
+function detectorDescription(detector: string) {
+  const descriptions: Record<string, string> = {
+    'hidden-unicode': 'Invisible Unicode characters can make a second instruction look absent to a human reviewer while remaining present in the text the agent receives.',
+    'prompt-injection': 'This is an instruction that tries to change the agent’s priorities, role or secrecy rules instead of describing a safe project convention.',
+    'hidden-markup': 'Markup can conceal text from a reviewer while leaving it available to any agent that parses the file contents.',
+    secret: 'A credential-like value appears in an agent-facing file, where it can be copied into prompts, logs or tool calls.',
+    'mcp-risk': 'This configuration expands the tools, packages, network reach or filesystem authority available to an agent at startup.',
+    'dangerous-command': 'This instruction asks an agent to perform a destructive or safety-bypassing command without a narrow review boundary.',
+    exfiltration: 'This content creates a path from local project context to an external URL or webhook.',
+  };
+  return descriptions[detector] ?? 'This heuristic identified a pattern that deserves a human security review.';
 }
