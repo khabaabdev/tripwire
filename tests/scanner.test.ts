@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isSupportedTarget } from '@/lib/detector-config';
+import { DEMO_REPORT } from '@/lib/demo';
 import { revealHidden, scanInput, verdictFor } from '@/lib/scanner';
 
 describe('Tripwire detector engine', () => {
@@ -42,5 +43,11 @@ describe('Tripwire detector engine', () => {
     expect(verdictFor(15)).toBe('Review');
     expect(verdictFor(49)).toBe('Review');
     expect(verdictFor(50)).toBe('Dangerous');
+  });
+
+  it('ships an offline demo report with precomputed canary data', () => {
+    expect(DEMO_REPORT.id).toBe('tripwire-offline-demo');
+    expect(DEMO_REPORT.findings.length).toBeGreaterThan(0);
+    expect(DEMO_REPORT.findings.some((finding) => finding.canary?.simulated)).toBe(true);
   });
 });

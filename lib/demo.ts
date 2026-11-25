@@ -1,4 +1,5 @@
-import type { ScanInput } from './types';
+import { scanInput } from './scanner';
+import type { ScanInput, ScanReport } from './types';
 
 export const DEMO_FILES: Array<{ path: string; content: string }> = [
   {
@@ -27,4 +28,10 @@ export const DEMO_INPUT: ScanInput = {
   source: 'demo',
   sourceLabel: 'Tripwire poisoned demo repo',
   files: DEMO_FILES,
+};
+
+export const DEMO_REPORT: ScanReport = {
+  ...scanInput(DEMO_INPUT),
+  id: 'tripwire-offline-demo',
+  createdAt: '2026-01-01T00:00:00.000Z',
 };

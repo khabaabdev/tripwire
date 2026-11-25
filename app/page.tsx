@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Download, FileCode2, Link2, Search, ShieldAlert, X } from 'lucide-react';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
-import { DEMO_INPUT } from '@/lib/demo';
-import { revealHidden, scanInput } from '@/lib/scanner';
+import { DEMO_REPORT } from '@/lib/demo';
+import { revealHidden } from '@/lib/scanner';
 import type { Finding, ScanReport, ScannedFile, Severity } from '@/lib/types';
 
 const severityOrder: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -61,7 +61,7 @@ export default function Home() {
   }, []);
 
   const runDemo = () => {
-    const next = scanInput(DEMO_INPUT);
+    const next = JSON.parse(JSON.stringify(DEMO_REPORT)) as ScanReport;
     setReport(next); setActiveFile(null); setSelected(next.findings[0] ?? null); setError('');
   };
 
