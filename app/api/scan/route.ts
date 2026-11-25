@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isSupportedTarget } from '@/lib/detector-config';
+import { allowRequest } from '@/lib/rate-limit';
 import { scanInput } from '@/lib/scanner';
 import type { Finding, ScanInput } from '@/lib/types';
 
@@ -10,8 +11,11 @@ function githubRepo(url: string): { owner: string; repo: string } | null {
   try {
     const parsed = new URL(url);
     if (parsed.hostname.toLowerCase() !== 'github.com') return null;
-    const [owner, repo] = parsed.pathname.replace(/^\//, '').split('/').filter(Boolean);
-    if (!owner || !repo || owner.includes('.') || repo === 'settings') return null;
+    if (parsed.search || parsed.hash) return null;
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    if (segments.length !== 2) return null;
+    const [owner, repo] = segments;
+    if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo) || repo === 'settings') return null;
     return { owner, repo: repo.replace(/\.git$/, '') };
   } catch {
     return null;
@@ -72,6 +76,8 @@ async function optionallyExplain(findings: Finding[]): Promise<Finding[]> {
 
 export async function POST(request: Request) {
   try {
+    const rate = allowRequest(request, 'scan', 20, 60_000);
+    if (!rate.allowed) return NextResponse.json({ error: 'Scan rate limit reached. Please wait a moment and try again.', retryAfter: rate.retryAfter }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
     const body = await request.json() as { repoUrl?: string; content?: string; fileName?: string; files?: ScanInput['files']; source?: ScanInput['source']; sourceLabel?: string };
     const input = body.repoUrl ? await fetchGitHubFiles(body.repoUrl) : {
       source: body.source ?? 'paste',

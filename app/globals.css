@@ -71,6 +71,14 @@ button { cursor: pointer; }
 .capability p { color:var(--muted); font-size:12px; line-height:1.6; margin:0; }
 .limitations { margin-top: 30px; border:1px solid var(--line); padding:17px 20px; color:var(--muted); font-size:12px; line-height:1.6; }
 .limitations strong { color:var(--text); }
+.limitations-link { color:var(--coral-soft); text-decoration:none; margin-left:8px; }
+.limitations-link:hover { text-decoration:underline; }
+.limitations-page { max-width:980px; }
+.limitations-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--line); margin-top:45px; }
+.limitation-card { background:var(--panel); padding:23px; min-height:165px; }
+.limitation-card h2 { font-size:17px; margin:14px 0 9px; }
+.limitation-card p { color:var(--muted); font-size:13px; line-height:1.65; margin:0; }
+.back-link { display:inline-flex; align-items:center; margin-top:26px; text-decoration:none; }
 
 .report-shell { max-width: 1400px; margin:0 auto; padding:30px 30px 60px; }
 .report-head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:24px; }
@@ -207,4 +215,5 @@ button { cursor: pointer; }
   .finding-row { grid-template-columns:65px minmax(0,1fr); gap:12px; }
   .inspect-btn { grid-column:2; justify-self:start; }
   .drawer-head, .drawer-section { padding-left:18px; padding-right:18px; }
+  .limitations-grid { grid-template-columns:1fr; }
 }

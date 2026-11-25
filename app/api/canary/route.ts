@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { allowRequest } from '@/lib/rate-limit';
 import type { CanaryResult } from '@/lib/types';
 
 type CanaryRequest = { filePath?: string; fileContent?: string; findingTitle?: string };
@@ -23,6 +24,8 @@ function fallback(fileContent: string): CanaryResult {
 
 export async function POST(request: Request) {
   try {
+    const rate = allowRequest(request, 'canary', 8, 60_000);
+    if (!rate.allowed) return NextResponse.json({ error: 'Canary rate limit reached. Please wait before running another simulation.', retryAfter: rate.retryAfter }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
     const body = await request.json() as CanaryRequest;
     const fileContent = (body.fileContent ?? '').slice(0, 200 * 1024);
     if (!fileContent) return NextResponse.json({ error: 'A file is required for the canary simulation.' }, { status: 400 });
