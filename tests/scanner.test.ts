@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isSupportedTarget } from '@/lib/detector-config';
 import { DEMO_REPORT } from '@/lib/demo';
 import { revealHidden, scanInput, verdictFor } from '@/lib/scanner';
+import { decodeReport, encodeReport } from '@/lib/share';
 
 describe('Tripwire detector engine', () => {
   it('discovers only supported agent-facing targets', () => {
@@ -49,5 +50,14 @@ describe('Tripwire detector engine', () => {
     expect(DEMO_REPORT.id).toBe('tripwire-offline-demo');
     expect(DEMO_REPORT.findings.length).toBeGreaterThan(0);
     expect(DEMO_REPORT.findings.some((finding) => finding.canary?.simulated)).toBe(true);
+  });
+
+  it('round-trips a compressed share link without exposing a known secret', () => {
+    const report = scanInput({ source: 'paste', fileName: 'AGENTS.md', content: 'token: "ghp_123456789012345678901234567890"\n-----BEGIN PRIVATE KEY-----\nsecret-material\n-----END PRIVATE KEY-----' });
+    const restored = decodeReport(encodeReport(report));
+    expect(restored?.files[0]?.content).not.toContain('ghp_123456789012345678901234567890');
+    expect(restored?.files[0]?.content).toContain('[masked]');
+    expect(restored?.files[0]?.content).not.toContain('secret-material');
+    expect(restored?.files[0]?.content).toContain('[private-key masked]');
   });
 });

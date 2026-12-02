@@ -19,7 +19,7 @@ The available scripts are `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typechec
 
 ## Optional environment variables
 
-`GITHUB_TOKEN` is an optional server-only token that increases the public GitHub API rate limit. `ANTHROPIC_API_KEY` is an optional server-only key used to replace templated finding explanations with JSON-only Claude explanations. The key is read only in the route handler and is never sent to the browser. If the key is missing, invalid or the response cannot be parsed, Tripwire uses the deterministic fallback explanation.
+`GITHUB_TOKEN` is an optional server-only token that increases the public GitHub API rate limit. `ANTHROPIC_API_KEY` is an optional server-only key used to replace templated finding explanations with JSON-only Claude explanations. The key is read only in the route handler and is never sent to the browser; credential-like values and private keys are redacted before provider enrichment. If the key is missing, invalid or the response cannot be parsed, Tripwire uses the deterministic fallback explanation.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ flowchart LR
 
 The detector core in `lib/scanner.ts` is pure and does not execute scanned content. Discovery is capped at 40 supported files and 200KB per file. Supported surfaces include `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`, `.windsurfrules`, MCP configs, `SKILL.md`, `*.prompt.md`, `/prompts` and `/.claude` files.
 
-Scores are capped at 100 and use the requested weights: critical 40, high 20, medium 8 and low 2. `0` is Safe, a positive score under 40 is Review, and 40 or higher is Dangerous. The canary is explicitly a simulation: it uses a fake `send_data` tool and fake `CANARY-1234` secret, but never makes a real network call.
+Scores are capped at 100 and use the requested weights: critical 40, high 20, medium 8 and low 2. `0–14` is Safe, `15–49` is Review, and `50+` is Dangerous. The canary is explicitly a simulation: it uses a fake `send_data` tool and fake `CANARY-1234` secret, but never makes a real network call.
 
 ## Responsible AI and limitations
 
@@ -55,7 +55,7 @@ The landing page is designed for a fast three-minute demo on desktop and a compa
 
 ## Project shape
 
-`app/page.tsx` contains the responsive case-file interface. `app/api/scan/route.ts` validates input and performs optional GitHub/Anthropic server work. `lib/` contains the shared report types, target allowlist, demo fixtures and detector engine. `demo/` is the ready-made fake repository content. `tests/scanner.test.ts` covers discovery, hidden characters, injection, exfiltration, secret masking and the canary simulation.
+`app/page.tsx` contains the responsive case-file interface. `app/api/scan/route.ts` validates input and performs optional GitHub work; `/api/explain` handles batched, server-side explanation enrichment. `lib/` contains the shared report types, target allowlist, demo fixtures, detector engine and secret-masked share-link codec. `demo/` is the ready-made fake repository content. `tests/scanner.test.ts` covers discovery, hidden characters, injection, exfiltration, secret masking, canary simulation, scoring bands and share-link round trips.
 
 ## Deploy
 

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { maskSensitiveText } from '@/lib/share';
 import type { Finding, ScanReport } from '@/lib/types';
 
 type Explanation = {
@@ -53,8 +54,8 @@ async function callAnthropic(findings: Finding[], files: Array<{ path: string; c
     severity: finding.severity,
     title: finding.title,
     file: finding.file,
-    evidence: finding.evidence,
-    file_content: `<file_content path="${finding.file}">${fileByPath.get(finding.file) ?? finding.evidence}</file_content>`,
+    evidence: maskSensitiveText(finding.evidence),
+    file_content: `<file_content path="${finding.file}">${maskSensitiveText(fileByPath.get(finding.file) ?? finding.evidence)}</file_content>`,
   }));
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
