@@ -59,7 +59,7 @@ The landing page is designed for a fast three-minute demo on desktop and a compa
 
 ## Deploy
 
-The app is a standard Next.js App Router project and can be deployed to Vercel. Add `GITHUB_TOKEN` and/or `ANTHROPIC_API_KEY` as server environment variables in the Vercel project settings. No database is required for the MVP; export JSON/Markdown or copy the report fragment link for sharing.
+The app is a standard Next.js App Router project and can be deployed to Vercel or a container host. The repository includes a root `Dockerfile` that installs the pinned pnpm toolchain, builds the production app, and starts Next.js on the deployment-provided `PORT`; the configured unauthenticated health path is `/`. Add `GITHUB_TOKEN` and/or `ANTHROPIC_API_KEY` as server environment variables in the hosting platform settings. No database is required for the MVP; export JSON/Markdown or copy the report fragment link for sharing.
 
 ## License
 
