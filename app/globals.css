@@ -73,6 +73,15 @@ button { cursor: pointer; }
 .limitations strong { color:var(--text); }
 .limitations-link { color:var(--coral-soft); text-decoration:none; margin-left:8px; }
 .limitations-link:hover { text-decoration:underline; }
+.loading-intake { min-height:720px; }
+.skeleton { display:block; background:linear-gradient(90deg, #111820 25%, #1d2832 45%, #111820 65%); background-size:400% 100%; animation:skeleton-shimmer 1.6s ease-in-out infinite; }
+@keyframes skeleton-shimmer { 0% { background-position:100% 0; } 100% { background-position:-100% 0; } }
+.skeleton-meta { width:160px; height:10px; }
+.skeleton-kicker { width:260px; height:12px; margin-bottom:22px; }
+.skeleton-title { width:min(700px, 75vw); height:150px; margin-bottom:24px; }
+.skeleton-copy { width:min(560px, 80vw); height:48px; }
+.skeleton-card { width:100%; height:198px; margin-top:58px; border:1px solid var(--line); }
+.skeleton-rail { width:100%; height:150px; margin-top:56px; }
 .limitations-page { max-width:980px; }
 .limitations-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--line); margin-top:45px; }
 .limitation-card { background:var(--panel); padding:23px; min-height:165px; }

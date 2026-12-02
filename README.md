@@ -45,6 +45,14 @@ Scores are capped at 100 and use the requested weights: critical 40, high 20, me
 
 Tripwire treats every scanned file as untrusted data and never executes it. Heuristics can produce false positives and false negatives. A clean report is not proof that a repository is safe, and this project is not a substitute for a security review, least-privilege design or secret rotation. The GitHub scanner accepts public `github.com` repository URLs only and reports friendly errors for invalid, private, empty and rate-limited repositories.
 
+## Screenshots
+
+The landing page is designed for a fast three-minute demo on desktop and a compact mobile review flow.
+
+![Tripwire landing page on desktop](./public/screenshots/landing-desktop.png)
+
+![Tripwire landing page at 390px](./public/screenshots/landing-mobile.png)
+
 ## Project shape
 
 `app/page.tsx` contains the responsive case-file interface. `app/api/scan/route.ts` validates input and performs optional GitHub/Anthropic server work. `lib/` contains the shared report types, target allowlist, demo fixtures and detector engine. `demo/` is the ready-made fake repository content. `tests/scanner.test.ts` covers discovery, hidden characters, injection, exfiltration, secret masking and the canary simulation.

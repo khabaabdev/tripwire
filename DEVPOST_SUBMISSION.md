@@ -18,6 +18,14 @@ The hardest product challenge was making “prompt injection” legible to someo
 
 The detector boundary was another important choice. Tripwire does not recursively scan an entire codebase; it scans the surfaces likely to be consumed as agent policy, prompt or tool configuration. That keeps the demo fast and makes false positives easier to reason about, while leaving room for a future “deep audit” mode.
 
+## Accomplishments
+
+The finished MVP has seven detector families, weighted scoring, a keyboard-accessible evidence drawer, masked exports, compressed share links, server-only batched explanations, an on-demand canary simulation, strict repository validation and a fully offline poisoned demo. It also ships with unit tests, a limitations page, a favicon, an OG asset and a six-commit implementation history.
+
+## What we learned
+
+The most useful signal is not the score by itself; it is the connection between a suspicious line, a realistic attack scenario and a safe rewrite. We also learned that a demo scanner must fail safely: no provider key, malformed model JSON, GitHub rate limits and even a broken canary should still leave the reviewer with a useful deterministic report.
+
 ## What is next
 
 Next, I would add a review queue with signed report snapshots, SARIF export for CI, GitHub App installation for private repositories, and a policy pack format so teams can define organization-specific rules. The canary could become a provider-comparison harness with explicit opt-in, replayable transcripts and model/version metadata. Finally, a CI action could fail a pull request when a newly introduced critical finding crosses a configured threshold.
