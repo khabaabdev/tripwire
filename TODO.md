@@ -10,3 +10,4 @@
 - [x] Bundle a poisoned demo repo with hidden instructions, HTML-comment injection, risky MCP configuration and clean contrast file.
 - [x] Include a concise limitations section, unit tests for detectors and sharing, README setup/env/architecture, MIT license and DEVPOST submission.
 - [x] Keep scanning available anonymously, provide platform OAuth sign-in, and persist secret-masked reports in an account-scoped managed database for later retrieval.
+- [x] Refine the landing and report surfaces with the supplied emerald HUD reference: dotted-grid instrument background, angular hazard accents, emerald active controls, and coral reserved for security findings, while preserving readable evidence-first scanning and mobile responsiveness.
