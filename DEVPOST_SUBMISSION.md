@@ -8,9 +8,9 @@ The demo is intentionally theatrical but useful. One click loads a bundled poiso
 
 ## How it was built
 
-Tripwire is a Next.js App Router + TypeScript app with a small Tailwind/PostCSS setup and a pure detector engine. The engine owns supported-file discovery, seven detector families, masked-secret evidence, severity weighting, verdicts and deterministic fallback explanations. A Next.js route handler validates public GitHub URLs, fetches the file tree and raw contents, and optionally calls Claude server-side for JSON-only explanation enrichment. The browser never receives provider keys.
+Tripwire is a Next.js App Router + TypeScript app with a small Tailwind/PostCSS setup and a pure detector engine. The engine owns supported-file discovery, seven detector families, masked-secret evidence, severity weighting, verdicts and deterministic fallback explanations. A Next.js route handler validates public GitHub URLs, fetches the file tree and raw contents, and optionally calls Claude server-side for JSON-only explanation enrichment. The browser never receives provider keys. Scanning remains anonymous, while Manus OAuth and managed MySQL provide account-scoped saved reports for visitors who want to return to their case archive.
 
-The interface is a quiet forensic workstation rather than a generic dashboard: a graphite canvas, coral alert color, monospaced evidence and a split case-file workspace. The report can be exported as Markdown or JSON, and the current result can be copied as a URL fragment without a database.
+The interface is a quiet forensic workstation rather than a generic dashboard: a graphite canvas, coral alert color, monospaced evidence and a split case-file workspace. The report can be exported as Markdown or JSON, copied as a masked URL fragment, or saved to a signed-in account for retrieval across devices.
 
 ## Challenges
 
@@ -20,7 +20,7 @@ The detector boundary was another important choice. Tripwire does not recursivel
 
 ## Accomplishments
 
-The finished MVP has seven detector families, weighted scoring, a keyboard-accessible evidence drawer, masked exports, compressed share links, server-only batched explanations, an on-demand canary simulation, strict repository validation and a fully offline poisoned demo. It also ships with unit tests, a limitations page, a favicon, an OG asset and a six-commit implementation history.
+The finished MVP has seven detector families, weighted scoring, a keyboard-accessible evidence drawer, masked exports, compressed share links, server-only batched explanations, an on-demand canary simulation, strict repository validation, a fully offline poisoned demo, OAuth sign-in and account-scoped saved reports. It also ships with unit tests, a limitations page, a favicon, an OG asset and a production container contract.
 
 ## What we learned
 
